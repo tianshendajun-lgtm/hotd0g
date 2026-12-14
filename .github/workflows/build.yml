@@ -1,0 +1,63 @@
+name: Build iOS App
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+      
+      - name: Build for Simulator (unsigned)
+        run: |
+          cd poc
+          xcodebuild -project hotd0g.xcodeproj \
+            -scheme hotd0g \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+      
+      - name: Build for Device (unsigned)
+        run: |
+          cd poc
+          xcodebuild -project hotd0g.xcodeproj \
+            -scheme hotd0g \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build-device \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            -allowProvisioningUpdates=NO
+      
+      - name: Create IPA
+        run: |
+          cd poc/build-device/Build/Products/Release-iphoneos
+          mkdir -p Payload
+          cp -r hotd0g.app Payload/
+          zip -r hotd0g-unsigned.ipa Payload
+          mv hotd0g-unsigned.ipa $GITHUB_WORKSPACE/
+      
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotd0g-unsigned-ipa
+          path: hotd0g-unsigned.ipa
+      
+      - name: Upload Simulator App
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotd0g-simulator
+          path: poc/build/Build/Products/Release-iphonesimulator/hotd0g.app
