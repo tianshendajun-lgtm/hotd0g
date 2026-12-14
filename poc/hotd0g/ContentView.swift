@@ -33,52 +33,41 @@ struct ContentView: View {
     @State private var connected = false
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
-                Section("Target Path") {
+                Section(header: Text("Target Path")) {
                     TextField("Target", text: $path)
                         .disableAutocorrection(true)
-                        .textInputAutocapitalization(.never)
+                        .autocapitalization(.none)
                 }
 
-                Section("Connect") {
+                Section(header: Text("Connect")) {
                     Button("Connect to VoiceShortcuts.xpc") { connect() }
                 }
 
-                Section("Reach") {
-                    // PhotosFileProvider traversal into the Containers tree — other apps' data.
+                Section(header: Text("Reach")) {
                     Button("Reach app containers (other apps' data)") { reachContainers() }
-                    // PhotosFileProvider traversal into the shared Media store.
                     Button("Reach via Photos (Media)") { reachPhotos() }
                         .disabled(path.isEmpty)
-                    // LocalStorage fid=<inode> namespace (any path we can name an inode for).
                     Button("Reach via fid= (Library inode)") { reachFid() }
                         .disabled(path.isEmpty)
                 }
 
-                Section("Identity") {
+                Section(header: Text("Identity")) {
                     Button("Show app identity (unentitled)") { showIdentity() }
                 }
 
-                Section("Exfil Photos") {
+                Section(header: Text("Exfil Photos")) {
                     Button("Upload Photos to Server") { uploadPhotos() }
                 }
 
-                Section("Log") {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            Text(console.output)
-                                .font(.system(.footnote, design: .monospaced))
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id("bottom")
-                        }
-                        .frame(height: 280)
-                        .onChange(of: console.output) { _, _ in
-                            withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
-                        }
+                Section(header: Text("Log")) {
+                    ScrollView {
+                        Text(console.output)
+                            .font(.system(.footnote, design: .monospaced))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .frame(height: 280)
                     Button("Clear") { console.output = "" }
                 }
             }
@@ -86,6 +75,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { console.start() }
         }
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 
     // MARK: - actions
